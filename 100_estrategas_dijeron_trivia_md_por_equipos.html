@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>100 Estrategas Dijeron: Trivia MD por Equipos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #050814;
+      color: #f8fafc;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.16), transparent 48%),
+        radial-gradient(circle at 15% 25%, rgba(37, 99, 235, 0.22), transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(225, 29, 72, 0.16), transparent 45%);
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Marco luminoso de estudio televisivo estilo 100 Mexicanos Dijeron */
+    .set-frame {
+      background: linear-gradient(180deg, #172554 0%, #090f26 100%);
+      border: 4px solid #facc15;
+      box-shadow:
+        0 0 0 3px #1d4ed8,
+        0 0 35px rgba(250, 204, 21, 0.25),
+        0 25px 60px rgba(0, 0, 0, 0.75);
+    }
+    .tile-hidden {
+      background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+      border: 2px solid #60a5fa;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 6px 0 #0f172a;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .tile-hidden:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #fde047;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 8px 0 #0f172a, 0 0 18px rgba(250, 204, 21, 0.35);
+    }
+    .tile-revealed {
+      background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+      border: 2px solid #34d399;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 4px 0 #022c22;
+    }
+    @keyframes popX {
+      0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+      70% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .x-anim {
+      animation: popX 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-100">
+
+  <!-- Barra Superior de Concurso para Clase en Línea -->
+  <header class="border-b border-yellow-400/25 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-yellow-300 via-amber-500 to-red-600 flex items-center justify-center shadow-lg shadow-amber-500/25 shrink-0 border-2 border-yellow-200/60">
+          <span class="font-mono-num font-black text-slate-950 text-lg">100</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-black tracking-wide text-white uppercase">
+              100 Estrategas <span class="text-yellow-300">Dijeron</span>
+            </h1>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/35">
+              Sala En Línea · Módulo 1
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">
+            Comparte pantalla en clase · Equipos responden por micrófono o chat · El host destapa casillas o marca X
+          </p>
+        </div>
+      </div>
+
+      <!-- Indicadores Centrales de Ronda, Pozo y Sesión -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap text-xs sm:text-sm">
+        <div class="bg-slate-900 border border-yellow-400/35 px-3 py-1.5 rounded-xl flex items-center gap-2">
+          <span class="text-slate-400">Ronda</span>
+          <span id="hud-ronda" class="font-mono-num font-extrabold text-yellow-300">1/3</span>
+        </div>
+        <div class="bg-slate-900 border border-emerald-400/35 px-3 py-1.5 rounded-xl flex items-center gap-2">
+          <span class="text-slate-400">Pozo</span>
+          <span id="hud-pozo" class="font-mono-num font-extrabold text-emerald-400">0</span>
+        </div>
+        <div class="bg-slate-900 border border-cyan-400/35 px-3 py-1.5 rounded-xl flex items-center gap-2">
+          <span class="text-slate-400">Tiempo</span>
+          <span id="hud-reloj" class="font-mono-num font-extrabold text-cyan-300">12:00</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de Control de Sesión (10-15 min) y Controles de Host -->
+  <section class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3">
+    <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Sesión:</span>
+        <button id="btn-dur-10" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
+          10 Min
+        </button>
+        <button id="btn-dur-12" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all bg-yellow-400 text-slate-950 border-yellow-200">
+          12 Min
+        </button>
+        <button id="btn-dur-15" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
+          15 Min
+        </button>
+        <button id="btn-pausa-sesion" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer ml-1">
+          ⏸ Pausar
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-cambiar-turno" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 cursor-pointer">
+          ⇄ Pasar Turno
+        </button>
+        <button id="btn-siguiente-ronda" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950 cursor-pointer">
+          Siguiente Ronda →
+        </button>
+        <button id="btn-reiniciar-juego" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 cursor-pointer">
+          ↻ Reiniciar
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner de Avisos de Juego -->
+    <div id="banner-aviso" class="mt-2.5 hidden rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold border flex items-center justify-between gap-2">
+      <span id="banner-texto"></span>
+      <button id="btn-cerrar-aviso" type="button" class="text-xs opacity-75 hover:opacity-100 cursor-pointer px-2 py-0.5">✕</button>
+    </div>
+  </section>
+
+  <!-- Marcadores de Equipos con Tachas Gigantes (Estilo 100 Mexicanos Dijeron) -->
+  <section class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+    <!-- Equipo 1 -->
+    <div id="card-equipo-A" class="rounded-2xl p-3.5 border-2 transition-all bg-slate-900/90 border-yellow-400 shadow-lg shadow-yellow-400/10 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="badge-turno-A" class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-yellow-400 text-slate-950">
+            JUGANDO
+          </span>
+          <input id="nombre-equipo-A" type="text" value="Equipo 1 · Inbound" maxlength="24" aria-label="Nombre del Equipo 1"
+            class="bg-transparent font-extrabold text-sm sm:text-base text-white border-b border-slate-700 focus:border-yellow-400 focus:outline-none w-40 sm:w-48" />
+        </div>
+        <!-- 3 Cajas de Tachas rojas -->
+        <div id="x-boxes-A" class="flex items-center gap-1.5 mt-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm">X</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm">X</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm">X</span>
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400">Puntos</div>
+        <div id="puntaje-A" class="font-mono-num text-2xl sm:text-3xl font-black text-yellow-300">0</div>
+      </div>
+    </div>
+
+    <!-- Equipo 2 -->
+    <div id="card-equipo-B" class="rounded-2xl p-3.5 border-2 transition-all bg-slate-900/75 border-slate-800 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="badge-turno-B" class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-sky-400 text-slate-950 hidden">
+            JUGANDO
+          </span>
+          <input id="nombre-equipo-B" type="text" value="Equipo 2 · Growth" maxlength="24" aria-label="Nombre del Equipo 2"
+            class="bg-transparent font-extrabold text-sm sm:text-base text-white border-b border-slate-700 focus:border-sky-400 focus:outline-none w-40 sm:w-48" />
+        </div>
+        <!-- 3 Cajas de Tachas rojas -->
+        <div id="x-boxes-B" class="flex items-center gap-1.5 mt-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm">X</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm">X</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm">X</span>
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400">Puntos</div>
+        <div id="puntaje-B" class="font-mono-num text-2xl sm:text-3xl font-black text-sky-300">0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Escenario Principal: Tablero Televisivo (Izquierda) + Dinámica de Clase / Reflexión (Derecha) -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Tablero Principal (8 columnas) -->
+    <div class="lg:col-span-8 flex flex-col gap-4">
+      <div class="set-frame rounded-3xl p-4 sm:p-6 relative">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+          <span id="ronda-tema" class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-yellow-400/15 text-yellow-300 border border-yellow-400/40">
+            Tema de Ronda
+          </span>
+          <span id="ronda-multiplicador" class="font-mono-num text-xs font-extrabold px-2.5 py-1 rounded-lg bg-red-600/30 text-red-200 border border-red-400/40">
+            PUNTOS ×1
+          </span>
+        </div>
+
+        <h2 id="ronda-pregunta" class="text-base sm:text-xl font-black text-white leading-snug mb-4">
+          Pregunta...
+        </h2>
+
+        <!-- 6 Casillas Estilo Tablero 100 Mexicanos Dijeron -->
+        <div id="tablero-respuestas" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+          <!-- Generado por JS -->
+        </div>
+
+        <!-- Controles Directos del Tablero: Marcar X, Revelar Todo y Validar Respuesta por Voz/Chat -->
+        <div class="bg-slate-950/75 border border-blue-400/25 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-tacha" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-red-600 hover:bg-red-500 text-white border-b-4 border-red-900 cursor-pointer active:translate-y-0.5">
+              ✕ ¡TACHA! (Error)
+            </button>
+            <button id="btn-revelar-restantes" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 cursor-pointer">
+              👁 Destapar Ronda
+            </button>
+          </div>
+          <span id="estado-robo" class="text-xs font-bold text-yellow-300">
+            Turno normal · Haz clic en la casilla que acierten
+          </span>
+        </div>
+      </div>
+
+      <!-- Canvas Comparativo de Puntajes y Ritmo de Sesión -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Marcador Visual en Pantalla Compartida
+          </span>
+          <span class="text-[11px] text-slate-400">
+            3 tachas = Robo del equipo rival
+          </span>
+        </div>
+        <div class="w-full h-24 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+          <canvas id="canvas-pulso" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel Lateral: Guía de Clase en Línea y Reflexión Crítica (4 columnas) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg">
+        <h3 class="text-xs font-black uppercase tracking-wider text-yellow-300 mb-2">
+          Dinámica para Clase en Línea
+        </h3>
+        <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+          <li><strong class="text-white">1. Debate rápido (30-45 seg):</strong> Cada equipo discute en su sala o chat qué respuesta encaja con el Módulo 1.</li>
+          <li><strong class="text-white">2. Destapar casilla:</strong> Si la respuesta dicha por el equipo corresponde a una casilla, haz clic sobre ella para sumar puntos al pozo.</li>
+          <li><strong class="text-white">3. Tachas y Robo:</strong> Si fallan, presiona <span class="text-red-300 font-bold">¡TACHA!</span>. A la 3ª tacha, el otro equipo puede intentar robar todo el pozo.</li>
+        </ul>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg">
+        <h3 class="text-xs font-black uppercase tracking-wider text-emerald-300 mb-1.5">
+          Lo que Sabemos vs. Lo que Debemos Revisar
+        </h3>
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/25">
+            <div class="font-bold text-emerald-300 mb-0.5">✓ Dominado en la sesión</div>
+            <p id="reflexion-sabes" class="text-slate-300 leading-relaxed">
+              Aún no se destapan respuestas. ¡Arranca la primera ronda!
+            </p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-500/25">
+            <div class="font-bold text-amber-300 mb-0.5">? Pregunta clave para reflexionar</div>
+            <p id="reflexion-duda" class="text-slate-300 leading-relaxed">
+              ¿Qué diferencia hay entre atraer tráfico (TOFU/Atención), convertir en lead con un Lead Magnet y fidelizar/referir (AARRR/Flywheel)?
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg">
+        <h3 class="text-xs font-black uppercase tracking-wider text-sky-300 mb-2">
+          Nota Conceptual de la Ronda
+        </h3>
+        <p id="explicacion-ronda" class="text-xs text-slate-300 leading-relaxed bg-slate-950/65 border border-slate-800 rounded-xl p-3 min-h-[96px]">
+          Al destapar una casilla, aquí se mostrará el respaldo conceptual del Módulo 1 para comentar en clase.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal Final de Sesión -->
+  <div id="modal-fin" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border-2 border-yellow-400/50 rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+      <h3 id="fin-titulo" class="text-xl font-black text-white mb-1">¡Fin de la Trivia en Clase!</h3>
+      <p id="fin-subtitulo" class="text-xs text-slate-400 mb-4">Cierre de ronda y reflexión del Módulo 1.</p>
+
+      <div id="fin-marcadores" class="grid grid-cols-2 gap-3 mb-4"></div>
+
+      <p id="fin-reflexion" class="text-xs sm:text-sm text-slate-200 bg-blue-950/45 border border-blue-400/30 rounded-2xl p-3.5 mb-5 leading-relaxed"></p>
+
+      <div class="flex items-center justify-end gap-3">
+        <button id="btn-cerrar-modal-fin" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+          Seguir Viendo Tablero
+        </button>
+        <button id="btn-jugar-otra-vez" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950 cursor-pointer">
+          Nueva Partida
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 100 ESTRATEGAS DIJERON: TRIVIA MD POR EQUIPOS (EDICIÓN CLASE EN LÍNEA)
+     * Diseñado para proyectarse o compartirse en videollamada:
+     * - 6 casillas numeradas por ronda (estilo 100 Mexicanos Dijeron).
+     * - Marcador visual de 3 tachas rojas (X) por equipo + robo de pozo.
+     * - Efectos de sonido de acierto y error con Web Audio API.
+     * - Enfocado en reflexión de término medio sobre el Módulo 1.
+     */
+
+    const sonidoSet = {
+      ctx: null,
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      ding() {
+        try {
+          this.ensure();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1318.5, this.ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.25);
+        } catch (_) {}
+      },
+      buzz() {
+        try {
+          this.ensure();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(145, this.ctx.currentTime);
+          osc.frequency.linearRampToValueAtTime(95, this.ctx.currentTime + 0.32);
+          gain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.35);
+        } catch (_) {}
+      }
+    };
+
+    const RONDAS_TRIVIA = [
+      {
+        tema: 'Evolución · Era Pre-Digital a Digital',
+        multiplicador: 1,
+        pregunta: '¿Qué cambios marcaron el paso del marketing tradicional masivo hacia el marketing digital?',
+        explicacion: 'Antes predominaban medios masivos (TV, radio, impresos) y segmentación demográfica básica; lo digital impulsó datos, personalización, interacción en redes/móviles y medición.',
+        respuestas: [
+          { texto: 'Análisis de datos y personalización', puntos: 30 },
+          { texto: 'Interacción en redes sociales', puntos: 22 },
+          { texto: 'Segmentación más específica', puntos: 18 },
+          { texto: 'Medición y optimización continua', puntos: 12 },
+          { texto: 'Marketing móvil y apps', puntos: 10 },
+          { texto: 'Sitios web y buscadores (SEO)', puntos: 8 }
+        ]
+      },
+      {
+        tema: 'Planeación Estratégica · FODA y PEST',
+        multiplicador: 2,
+        pregunta: '¿Qué elementos sostienen una planeación estratégica efectiva en marketing digital?',
+        explicacion: 'Una hoja de ruta estratégica conecta objetivos claros, recursos, análisis interno (FODA) y externo (PEST), canales adecuados y monitoreo constante.',
+        respuestas: [
+          { texto: 'Objetivos claros y medibles', puntos: 28 },
+          { texto: 'Análisis FODA (fortalezas, debilidades, etc.)', puntos: 22 },
+          { texto: 'Análisis PEST (entorno político, económico, social, tec.)', puntos: 18 },
+          { texto: 'Definición de audiencia y canales', puntos: 14 },
+          { texto: 'Presupuesto y recursos asignados', puntos: 10 },
+          { texto: 'Monitoreo y ajustes con datos', puntos: 8 }
+        ]
+      },
+      {
+        tema: 'Funnels de Conversión · AIDA, AARRR y TOFU/MOFU/BOFU',
+        multiplicador: 3,
+        pregunta: '¿Qué factores definen el avance o la pérdida de prospectos en un embudo de conversión?',
+        explicacion: 'El embudo se estrecha al avanzar: conocer al buyer persona, resolver pain points, evitar ventas prematuras y adaptar el contenido a TOFU, MOFU y BOFU mejora la conversión.',
+        respuestas: [
+          { texto: 'Conocer bien al buyer persona', puntos: 28 },
+          { texto: 'Resolver pain points del usuario', puntos: 22 },
+          { texto: 'Evitar propuestas de compra prematuras', puntos: 16 },
+          { texto: 'Adaptar contenido a TOFU, MOFU y BOFU', puntos: 14 },
+          { texto: 'Captar atención en pocos segundos', puntos: 12 },
+          { texto: 'Fidelizar y generar referidos tras convertir', puntos: 8 }
+        ]
+      }
+    ];
+
+    const estado = {
+      duracionMin: 12,
+      segundosRestantes: 12 * 60,
+      pausado: false,
+      rondaIdx: 0,
+      turnoEquipo: 'A',
+      pozoRonda: 0,
+      modoRobo: false,
+      puntajes: { A: 0, B: 0 },
+      tachas: { A: 0, B: 0 },
+      reveladas: new Set(),
+      saberesConfirmados: [],
+      juegoFinalizado: false,
+      intervaloReloj: null
+    };
+
+    const canvasPulso = document.getElementById('canvas-pulso');
+    const ctxPulso = canvasPulso.getContext('2d');
+
+    function iniciarPartida(duracionMin = estado.duracionMin) {
+      estado.duracionMin = duracionMin;
+      estado.segundosRestantes = duracionMin * 60;
+      estado.pausado = false;
+      estado.rondaIdx = 0;
+      estado.turnoEquipo = 'A';
+      estado.puntajes = { A: 0, B: 0 };
+      estado.saberesConfirmados = [];
+      estado.juegoFinalizado = false;
+
+      actualizarBotonesDuracion();
+      cargarRonda(0, 'A');
+      iniciarReloj();
+      ocultarAviso();
+      cerrarModalFin();
+    }
+
+    function cargarRonda(idx, equipoInicial = 'A') {
+      estado.rondaIdx = idx % RONDAS_TRIVIA.length;
+      estado.turnoEquipo = equipoInicial;
+      estado.pozoRonda = 0;
+      estado.modoRobo = false;
+      estado.tachas = { A: 0, B: 0 };
+      estado.reveladas = new Set();
+
+      const ronda = RONDAS_TRIVIA[estado.rondaIdx];
+      document.getElementById('hud-ronda').textContent = `${estado.rondaIdx + 1}/${RONDAS_TRIVIA.length}`;
+      document.getElementById('ronda-tema').textContent = ronda.tema;
+      document.getElementById('ronda-multiplicador').textContent = `PUNTOS ×${ronda.multiplicador}`;
+      document.getElementById('ronda-pregunta').textContent = ronda.pregunta;
+      document.getElementById('explicacion-ronda').textContent =
+        'Destapen las casillas acertadas por los equipos para comentar el fundamento estratégico.';
+
+      renderizarTablero();
+      actualizarMarcadores();
+      actualizarHUD();
+      dibujarCanvasPulso();
+    }
+
+    function renderizarTablero() {
+      const grid = document.getElementById('tablero-respuestas');
+      grid.innerHTML = '';
+      const ronda = RONDAS_TRIVIA[estado.rondaIdx];
+
+      ronda.respuestas.forEach((resp, idx) => {
+        const abierta = estado.reveladas.has(idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = abierta;
+        btn.className = `w-full px-4 py-3.5 rounded-2xl flex items-center justify-between gap-3 text-left cursor-pointer ${
+          abierta ? 'tile-revealed cursor-default' : 'tile-hidden'
+        }`;
+
+        const ptsVisibles = resp.puntos * ronda.multiplicador;
+
+        if (abierta) {
+          btn.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="font-mono-num text-xs font-black w-7 h-7 rounded-lg bg-emerald-400 text-slate-950 flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="font-extrabold text-xs sm:text-sm text-white leading-tight">${resp.texto}</span>
+            </div>
+            <span class="font-mono-num text-sm sm:text-base font-black px-2.5 py-1 rounded-xl bg-slate-950/65 text-yellow-300 border border-yellow-300/35 shrink-0">${ptsVisibles}</span>
+          `;
+        } else {
+          btn.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="font-mono-num text-sm font-black w-8 h-8 rounded-xl bg-yellow-400 text-slate-950 flex items-center justify-center shrink-0 shadow">${idx + 1}</span>
+              <span class="font-mono-num text-xs font-extrabold tracking-widest text-blue-200/80">CASILLA ${idx + 1}</span>
+            </div>
+            <span class="font-mono-num text-xs font-black px-2.5 py-1 rounded-lg bg-slate-950/50 text-yellow-300/90 border border-yellow-400/25">••</span>
+          `;
+          btn.addEventListener('click', () => destaparCasilla(idx));
+        }
+
+        grid.appendChild(btn);
+      });
+    }
+
+    function destaparCasilla(idx) {
+      if (estado.reveladas.has(idx)) return;
+      estado.reveladas.add(idx);
+      sonidoSet.ding();
+
+      const ronda = RONDAS_TRIVIA[estado.rondaIdx];
+      const resp = ronda.respuestas[idx];
+      const pts = resp.puntos * ronda.multiplicador;
+      estado.pozoRonda += pts;
+
+      if (!estado.saberesConfirmados.includes(resp.texto)) {
+        estado.saberesConfirmados.push(resp.texto);
+      }
+
+      document.getElementById('explicacion-ronda').textContent = ronda.explicacion;
+      actualizarReflexion();
+
+      if (estado.modoRobo) {
+        const eq = estado.turnoEquipo;
+        estado.puntajes[eq] += estado.pozoRonda;
+        const nombre = obtenerNombreEquipo(eq);
+        mostrarAviso(`¡ROBO EXITOSO! ${nombre} gana ${estado.pozoRonda} puntos del pozo.`, 'exito');
+        estado.pozoRonda = 0;
+        estado.modoRobo = false;
+        revelarTodas();
+      } else {
+        mostrarAviso(`Casilla ${idx + 1} destapada: "${resp.texto}" (+${pts} pts al pozo).`, 'exito');
+      }
+
+      renderizarTablero();
+      actualizarMarcadores();
+      actualizarHUD();
+      dibujarCanvasPulso();
+
+      if (!estado.modoRobo && estado.reveladas.size === ronda.respuestas.length && estado.pozoRonda > 0) {
+        const eq = estado.turnoEquipo;
+        estado.puntajes[eq] += estado.pozoRonda;
+        mostrarAviso(`¡Tablero completo! ${obtenerNombreEquipo(eq)} suma ${estado.pozoRonda} puntos.`, 'exito');
+        estado.pozoRonda = 0;
+        actualizarMarcadores();
+        actualizarHUD();
+        dibujarCanvasPulso();
+      }
+    }
+
+    function marcarTacha() {
+      sonidoSet.buzz();
+      const eq = estado.turnoEquipo;
+      const nombre = obtenerNombreEquipo(eq);
+
+      if (estado.modoRobo) {
+        const otro = eq === 'A' ? 'B' : 'A';
+        estado.puntajes[otro] += estado.pozoRonda;
+        mostrarAviso(`¡Robo fallido de ${nombre}! ${obtenerNombreEquipo(otro)} se queda con ${estado.pozoRonda} puntos.`, 'alerta');
+        estado.pozoRonda = 0;
+        estado.modoRobo = false;
+        revelarTodas();
+        actualizarMarcadores();
+        actualizarHUD();
+        dibujarCanvasPulso();
+        return;
+      }
+
+      estado.tachas[eq] = Math.min(3, estado.tachas[eq] + 1);
+
+      if (estado.tachas[eq] >= 3) {
+        const otro = eq === 'A' ? 'B' : 'A';
+        estado.turnoEquipo = otro;
+        estado.modoRobo = true;
+        mostrarAviso(`¡3 TACHAS para ${nombre}! Turno de ROBO para ${obtenerNombreEquipo(otro)} por ${estado.pozoRonda} pts.`, 'alerta');
+      } else {
+        mostrarAviso(`¡TACHA ${estado.tachas[eq]}/3 para ${nombre}!`, 'error');
+      }
+
+      actualizarMarcadores();
+      dibujarCanvasPulso();
+    }
+
+    function revelarTodas() {
+      const ronda = RONDAS_TRIVIA[estado.rondaIdx];
+      ronda.respuestas.forEach((_, i) => estado.reveladas.add(i));
+      document.getElementById('explicacion-ronda').textContent = ronda.explicacion;
+      renderizarTablero();
+    }
+
+    function obtenerNombreEquipo(key) {
+      const input = document.getElementById(`nombre-equipo-${key}`);
+      return (input && input.value.trim()) || (key === 'A' ? 'Equipo 1' : 'Equipo 2');
+    }
+
+    function renderCajasX(containerId, cantidad) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const activa = i < cantidad;
+        const span = document.createElement('span');
+        span.className = activa
+          ? 'x-anim w-7 h-7 rounded-lg bg-red-600 border-2 border-red-300 flex items-center justify-center font-mono-num font-black text-white text-sm shadow-md shadow-red-600/40'
+          : 'w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono-num font-black text-slate-600 text-sm';
+        span.textContent = 'X';
+        box.appendChild(span);
+      }
+    }
+
+    function actualizarMarcadores() {
+      document.getElementById('puntaje-A').textContent = estado.puntajes.A;
+      document.getElementById('puntaje-B').textContent = estado.puntajes.B;
+      renderCajasX('x-boxes-A', estado.tachas.A);
+      renderCajasX('x-boxes-B', estado.tachas.B);
+
+      const cardA = document.getElementById('card-equipo-A');
+      const cardB = document.getElementById('card-equipo-B');
+      const badgeA = document.getElementById('badge-turno-A');
+      const badgeB = document.getElementById('badge-turno-B');
+
+      if (estado.turnoEquipo === 'A') {
+        cardA.className = 'rounded-2xl p-3.5 border-2 transition-all bg-slate-900/90 border-yellow-400 shadow-lg shadow-yellow-400/10 flex items-center justify-between gap-3';
+        cardB.className = 'rounded-2xl p-3.5 border-2 transition-all bg-slate-900/75 border-slate-800 flex items-center justify-between gap-3';
+        badgeA.classList.remove('hidden');
+        badgeB.classList.add('hidden');
+      } else {
+        cardB.className = 'rounded-2xl p-3.5 border-2 transition-all bg-slate-900/90 border-sky-400 shadow-lg shadow-sky-400/10 flex items-center justify-between gap-3';
+        cardA.className = 'rounded-2xl p-3.5 border-2 transition-all bg-slate-900/75 border-slate-800 flex items-center justify-between gap-3';
+        badgeB.classList.remove('hidden');
+        badgeA.classList.add('hidden');
+      }
+
+      const eqActual = obtenerNombreEquipo(estado.turnoEquipo);
+      document.getElementById('estado-robo').textContent = estado.modoRobo
+        ? `⚡ ROBO DE POZO: ${eqActual} tiene una oportunidad`
+        : `Turno de: ${eqActual} · Haz clic en la casilla acertada`;
+    }
+
+    function actualizarReflexion() {
+      const el = document.getElementById('reflexion-sabes');
+      if (estado.saberesConfirmados.length > 0) {
+        el.textContent = `Temas trabajados: ${estado.saberesConfirmados.slice(-3).join(' · ')}.`;
+      }
+    }
+
+    function actualizarHUD() {
+      document.getElementById('hud-pozo').textContent = estado.pozoRonda;
+      const mins = Math.floor(estado.segundosRestantes / 60);
+      const segs = estado.segundosRestantes % 60;
+      document.getElementById('hud-reloj').textContent =
+        `${String(mins).padStart(2, '0')}:${String(segs).padStart(2, '0')}`;
+    }
+
+    function iniciarReloj() {
+      if (estado.intervaloReloj) clearInterval(estado.intervaloReloj);
+      estado.intervaloReloj = setInterval(() => {
+        if (estado.pausado || estado.juegoFinalizado) return;
+        estado.segundosRestantes = Math.max(0, estado.segundosRestantes - 1);
+        actualizarHUD();
+        if (estado.segundosRestantes === 0) abrirModalFin();
+      }, 1000);
+    }
+
+    function actualizarBotonesDuracion() {
+      [10, 12, 15].forEach(min => {
+        const btn = document.getElementById(`btn-dur-${min}`);
+        btn.className = estado.duracionMin === min
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all bg-yellow-400 text-slate-950 border-yellow-200'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-all bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+      });
+    }
+
+    function abrirModalFin() {
+      estado.juegoFinalizado = true;
+      const nomA = obtenerNombreEquipo('A');
+      const nomB = obtenerNombreEquipo('B');
+      document.getElementById('fin-marcadores').innerHTML = `
+        <div class="bg-slate-800/80 border border-yellow-400/35 rounded-2xl p-3 text-center">
+          <div class="text-xs text-slate-400 truncate">${nomA}</div>
+          <div class="font-mono-num text-2xl font-black text-yellow-300 mt-0.5">${estado.puntajes.A}</div>
+        </div>
+        <div class="bg-slate-800/80 border border-sky-400/35 rounded-2xl p-3 text-center">
+          <div class="text-xs text-slate-400 truncate">${nomB}</div>
+          <div class="font-mono-num text-2xl font-black text-sky-300 mt-0.5">${estado.puntajes.B}</div>
+        </div>
+      `;
+      document.getElementById('fin-reflexion').textContent =
+        'Cierre de clase: ¿Qué concepto del Módulo 1 les costó más conectar entre los equipos (evolución/FODA/PEST, funnels AIDA/AARRR/TOFU-MOFU-BOFU o captación/segmentación)?';
+      const modal = document.getElementById('modal-fin');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModalFin() {
+      const modal = document.getElementById('modal-fin');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function dibujarCanvasPulso() {
+      const rect = canvasPulso.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(240, Math.floor(rect.width));
+      const h = Math.max(70, Math.floor(rect.height));
+
+      canvasPulso.width = w * dpr;
+      canvasPulso.height = h * dpr;
+      ctxPulso.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctxPulso.clearRect(0, 0, w, h);
+
+      const maxPts = Math.max(120, estado.puntajes.A, estado.puntajes.B);
+      const barMaxW = Math.max(60, w - 165);
+
+      const pctA = Math.min(1, estado.puntajes.A / maxPts);
+      ctxPulso.fillStyle = '#f8fafc';
+      ctxPulso.font = 'bold 11px Inter, sans-serif';
+      ctxPulso.fillText(obtenerNombreEquipo('A').slice(0, 16), 12, 30);
+      ctxPulso.fillStyle = '#1e293b';
+      ctxPulso.fillRect(130, 18, barMaxW, 16);
+      ctxPulso.fillStyle = '#facc15';
+      ctxPulso.fillRect(130, 18, Math.max(6, barMaxW * pctA), 16);
+
+      const pctB = Math.min(1, estado.puntajes.B / maxPts);
+      ctxPulso.fillStyle = '#f8fafc';
+      ctxPulso.fillText(obtenerNombreEquipo('B').slice(0, 16), 12, 62);
+      ctxPulso.fillStyle = '#1e293b';
+      ctxPulso.fillRect(130, 50, barMaxW, 16);
+      ctxPulso.fillStyle = '#38bdf8';
+      ctxPulso.fillRect(130, 50, Math.max(6, barMaxW * pctB), 16);
+    }
+
+    function mostrarAviso(texto, tipo = 'info') {
+      const banner = document.getElementById('banner-aviso');
+      const txt = document.getElementById('banner-texto');
+      banner.className = 'mt-2.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold border flex items-center justify-between gap-2 ';
+      const estilos = {
+        info: 'bg-blue-950/85 border-blue-400/40 text-blue-200',
+        exito: 'bg-emerald-950/85 border-emerald-400/40 text-emerald-200',
+        error: 'bg-red-950/85 border-red-400/40 text-red-200',
+        alerta: 'bg-amber-950/85 border-amber-400/40 text-amber-200'
+      };
+      banner.className += estilos[tipo] || estilos.info;
+      txt.textContent = texto;
+    }
+
+    function ocultarAviso() {
+      document.getElementById('banner-aviso').classList.add('hidden');
+    }
+
+    document.getElementById('btn-dur-10').addEventListener('click', () => iniciarPartida(10));
+    document.getElementById('btn-dur-12').addEventListener('click', () => iniciarPartida(12));
+    document.getElementById('btn-dur-15').addEventListener('click', () => iniciarPartida(15));
+
+    document.getElementById('btn-pausa-sesion').addEventListener('click', (e) => {
+      estado.pausado = !estado.pausado;
+      e.target.textContent = estado.pausado ? '▶ Reanudar' : '⏸ Pausar';
+      mostrarAviso(estado.pausado ? 'Reloj pausado para debate en clase.' : 'Reloj reanudado.', 'info');
+    });
+
+    document.getElementById('btn-cambiar-turno').addEventListener('click', () => {
+      estado.turnoEquipo = estado.turnoEquipo === 'A' ? 'B' : 'A';
+      estado.modoRobo = false;
+      actualizarMarcadores();
+      dibujarCanvasPulso();
+      mostrarAviso(`Turno asignado a ${obtenerNombreEquipo(estado.turnoEquipo)}.`, 'info');
+    });
+
+    document.getElementById('btn-siguiente-ronda').addEventListener('click', () => {
+      if (estado.pozoRonda > 0) {
+        estado.puntajes[estado.turnoEquipo] += estado.pozoRonda;
+      }
+      if (estado.rondaIdx + 1 >= RONDAS_TRIVIA.length) {
+        abrirModalFin();
+      } else {
+        cargarRonda(estado.rondaIdx + 1, estado.turnoEquipo === 'A' ? 'B' : 'A');
+      }
+    });
+
+    document.getElementById('btn-reiniciar-juego').addEventListener('click', () => iniciarPartida(estado.duracionMin));
+    document.getElementById('btn-tacha').addEventListener('click', marcarTacha);
+    document.getElementById('btn-revelar-restantes').addEventListener('click', () => {
+      revelarTodas();
+      mostrarAviso('Casillas de la ronda destapadas para comentar en grupo.', 'info');
+    });
+
+    document.getElementById('btn-cerrar-aviso').addEventListener('click', ocultarAviso);
+    document.getElementById('btn-cerrar-modal-fin').addEventListener('click', cerrarModalFin);
+    document.getElementById('btn-jugar-otra-vez').addEventListener('click', () => iniciarPartida(estado.duracionMin));
+
+    document.getElementById('nombre-equipo-A').addEventListener('input', dibujarCanvasPulso);
+    document.getElementById('nombre-equipo-B').addEventListener('input', dibujarCanvasPulso);
+    window.addEventListener('resize', dibujarCanvasPulso);
+
+    window.addEventListener('load', () => {
+      iniciarPartida(12);
+    });
+  </script>
+</body>
+</html>
